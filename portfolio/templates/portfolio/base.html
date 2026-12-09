@@ -5,75 +5,88 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Alauddin Taha Faya | Systems Architect{% endblock %}</title>
+    <title>{% block title %}{{ profile.name|default:"Alauddin Taha Faya" }} | Software Engineer{% endblock %}</title>
+    <meta name="description" content="{{ profile.bio|striptags|truncatechars:155 }}">
+    <!-- Link previews (LinkedIn, WhatsApp, Slack, X) -->
+    <meta property="og:type" content="profile">
+    <meta property="og:title" content="{{ profile.name|default:'Alauddin Taha Faya' }} | Software Engineer">
+    <meta property="og:description" content="{{ profile.bio|striptags|truncatechars:155 }}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    {% if profile.profile_image %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ profile.profile_image.url }}">
+    {% endif %}
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    <script>
+        // Apply saved / system theme before paint to avoid a flash
+        (function () {
+            var t = localStorage.getItem('theme');
+            if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2.4">
     {% block extra_css %}{% endblock %}
 </head>
 
 <body>
-    <!-- Glowing Background Orbs -->
-    <div class="bg-glow-orb orb-1"></div>
-    <div class="bg-glow-orb orb-2"></div>
-    <div class="bg-glow-orb orb-3"></div>
-
-    <!-- Interactive Cybernetic Node Canvas -->
-    <canvas id="net-canvas"></canvas>
-
-    <div class="cursor-dot" data-cursor-dot></div>
-    <div class="cursor-outline" data-cursor-outline></div>
-
-    <nav class="navbar">
-        <div class="container">
-            <a href="#" class="logo">ATF<span class="dot">_</span></a>
-            <ul class="nav-links">
-                <li><a href="#home">Home</a></li>
-                <li><a href="#about">About</a></li>
-                <li><a href="#skills">Skills</a></li>
-                <li><a href="#portfolio">Projects</a></li>
-                <li><a href="#contact">Contact</a></li>
-                {% if profile.phone_number %}
-                <li><a href="tel:{{ profile.phone_number }}" class="mobile-number"><i class="fas fa-phone-alt"></i>
-                        {{profile.phone_number }} </a></li>
+    <header class="nav" id="nav">
+        <div class="container nav-inner">
+            <a href="#home" class="brand" aria-label="Home">
+                <span class="brand-mark">{{ profile.name|default:"ATF"|slice:":1" }}</span>
+                <span class="brand-name">{{ profile.name|default:"Alauddin Taha Faya" }}</span>
+            </a>
+            <nav class="nav-links" id="nav-links">
+                <a href="#about">About</a>
+                <a href="#experience">Experience</a>
+                <a href="#skills">Skills</a>
+                <a href="#projects">Projects</a>
+                <a href="#contact">Contact</a>
+            </nav>
+            <div class="nav-actions">
+                <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">
+                    <i class="fas fa-moon icon-moon"></i>
+                    <i class="fas fa-sun icon-sun"></i>
+                </button>
+                {% if profile.resume %}
+                <a href="{{ profile.resume.url }}" class="btn btn-small btn-dark nav-cta" target="_blank">Résumé</a>
                 {% endif %}
-            </ul>
-            <div class="hamburger">
-                <span class="bar"></span>
-                <span class="bar"></span>
-                <span class="bar"></span>
+                <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false">
+                    <span></span><span></span>
+                </button>
             </div>
         </div>
-    </nav>
+    </header>
 
     <main>
         {% block content %}{% endblock %}
     </main>
 
-    <footer>
-        <div class="container">
-            <p>&copy; {% now "Y" %} Alauddin Taha Faya. Core Platform Active.</p>
-            <div class="social-links">
+    <footer class="footer">
+        <div class="container footer-inner">
+            <p>&copy; {% now "Y" %} {{ profile.name|default:"Alauddin Taha Faya" }}. Built with Django.</p>
+            <div class="socials">
                 {% if profile.github_link %}
-                <a href="{{ profile.github_link }}" target="_blank"><i class="fab fa-github"></i></a>
+                <a href="{{ profile.github_link }}" target="_blank" rel="noopener" aria-label="GitHub"><i class="fab fa-github"></i></a>
                 {% endif %}
                 {% if profile.linkedin_link %}
-                <a href="{{ profile.linkedin_link }}" target="_blank"><i class="fab fa-linkedin"></i></a>
+                <a href="{{ profile.linkedin_link }}" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
                 {% endif %}
                 {% if profile.phone_number %}
-                <a href="https://wa.me/{{ profile.phone_number|cut:' ' }}" target="_blank"><i
-                        class="fab fa-whatsapp"></i></a>
+                <a href="https://wa.me/{{ profile.phone_number|cut:' '|cut:'+' }}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>
                 {% endif %}
-                <a href="mailto:{{ profile.email }}"><i class="fas fa-envelope"></i></a>
+                {% if profile.email %}
+                <a href="mailto:{{ profile.email }}" aria-label="Email"><i class="fas fa-envelope"></i></a>
+                {% endif %}
             </div>
         </div>
     </footer>
 
-    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-    <script src="{% static 'js/main.js' %}"></script>
+    <script src="{% static 'js/main.js' %}?v=2.4"></script>
     {% block extra_js %}{% endblock %}
 </body>
 

@@ -3,279 +3,311 @@
 
 {% block content %}
 
-<!-- Hero Section -->
+<!-- ============ HERO ============ -->
 <section id="home" class="hero">
-    <div class="container hero-content">
-        <div class="hero-text" data-aos="fade-up">
-            <div class="cyber-badge">SYSTEMS_ACTIVE_ // PORT: 8080</div>
-            <h1 class="glitch-title" data-text="{{ profile.name }}">{{ profile.name }}</h1>
-            <p class="subtitle">
-                <span class="role-typewriter" data-roles="Distributed Systems Engineer, Django Specialist, AI & KYC Platform Architect, Cybersecurity Alumnus"></span><span class="cursor-blink">_</span>
+    <div class="container hero-grid">
+        <div class="hero-copy">
+            {% with current=experiences.0 %}
+            {% if profile.availability %}
+            <p class="status-pill reveal">
+                <span class="status-dot"></span>
+                <strong>{{ profile.availability }}</strong>
             </p>
-            <div class="cta-buttons">
-                <a href="#portfolio" class="btn btn-primary"><i class="fas fa-terminal"></i> View Work</a>
-                <a href="#contact" class="btn btn-outline"><i class="fas fa-satellite-dish"></i> Contact Me</a>
+            {% elif current and current.is_current %}
+            <p class="status-pill reveal">
+                <span class="status-dot"></span>
+                Currently {{ current.role }} at <strong>{{ current.company }}</strong>
+            </p>
+            {% endif %}
+
+            <h1 class="hero-title reveal">
+                Hi, I'm {{ profile.name.split.0|default:"Alauddin" }}.
+                <span class="hero-title-em">I build reliable backends &amp; distributed systems.</span>
+            </h1>
+
+            <p class="hero-lead reveal">
+                Software engineer specialising in Python &amp; Django — designing scalable,
+                high-performance platforms, from AI-driven KYC systems to business-rule engines.
+            </p>
+
+            {% if profile.location or profile.availability and current.is_current %}
+            <ul class="hero-meta reveal">
+                {% if profile.availability and current.is_current %}
+                <li><i class="fas fa-briefcase"></i> {{ current.role }} at {{ current.company }}</li>
+                {% endif %}
+                {% if profile.location %}
+                <li><i class="fas fa-location-dot"></i> {{ profile.location }}</li>
+                {% endif %}
+            </ul>
+            {% endif %}
+            {% endwith %}
+
+            <div class="hero-actions reveal">
+                <a href="#projects" class="btn btn-accent">See my work <i class="fas fa-arrow-right"></i></a>
+                <a href="#contact" class="btn btn-ghost">Get in touch</a>
             </div>
 
-            <!-- Interactive CLI Terminal Widget -->
-            <div class="terminal-widget" data-aos="fade-up" data-aos-delay="200">
-                <div class="terminal-header">
-                    <div class="terminal-buttons">
-                        <span class="terminal-dot red"></span>
-                        <span class="terminal-dot yellow"></span>
-                        <span class="terminal-dot green"></span>
-                    </div>
-                    <span class="terminal-title">atf@node-cluster:~</span>
-                    <span class="terminal-status">STATUS: ONLINE</span>
-                </div>
-                <div class="terminal-body">
-                    <div class="terminal-line"><span class="term-prompt">atf$</span> cat core_info.json</div>
-                    <div class="terminal-output">
-{
-  "name": "{{ profile.name }}",
-  "focus": "High-Performance Systems & AI-Driven KYC Platform Architecture",
-  "stack": ["Django/Python", "Celery", "Docker", "DMN (Decision Logic)", "SQL"]
-}
-                    </div>
-                    <div class="terminal-line"><span class="term-prompt">atf$</span> tail -n 4 logs/system_diagnostics.log</div>
-                    <div class="terminal-output logs-container">
-                        <div class="log-row">[OK] Celery distributed tasks queue active.</div>
-                        <div class="log-row">[OK] DMN engine initialized: runtime rule injection enabled.</div>
-                        <div class="log-row">[OK] Docker containers deployed: healthy.</div>
-                        <div class="log-row">[INFO] Type 'help' to query custom profile datasets.</div>
-                    </div>
-                    <div class="terminal-input-row">
-                        <span class="term-prompt">atf$</span>
-                        <input type="text" class="terminal-input" placeholder="type 'help' or 'skills'..." autofocus autocomplete="off" spellcheck="false">
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="hero-image" data-aos="fade-left">
-            {% if profile.profile_image %}
-            <div class="image-wrapper-cyber">
-                <div class="cyber-portal-bg"></div>
-                <div class="cyber-portal-ring"></div>
-                <div class="cyber-portal-grid"></div>
-                <div class="scanner-laser-body"></div>
-                <img src="{{ profile.profile_image.url }}" alt="{{ profile.name }}" class="cyber-portrait">
-                <div class="cyber-hud-frame">
-                    <div class="corner top-left"></div>
-                    <div class="corner top-right"></div>
-                    <div class="corner bottom-left"></div>
-                    <div class="corner bottom-right"></div>
-                    <span class="hud-tag">SECURE_TARGET_01</span>
-                    <span class="hud-coords">15°22'N 44°11'E</span>
-                </div>
-            </div>
+            {% if highlights %}
+            <dl class="hero-stats hero-highlights reveal">
+                {% for h in highlights|slice:":3" %}
+                <div><dt>{{ h.value }}</dt><dd>{{ h.label }}</dd></div>
+                {% endfor %}
+            </dl>
+            {% else %}
+            <dl class="hero-stats reveal">
+                <div><dt>{{ experiences|length }}</dt><dd>Roles held</dd></div>
+                <div><dt>{{ project_count }}</dt><dd>Projects shipped</dd></div>
+                <div><dt>{{ certifications|length }}</dt><dd>Certifications</dd></div>
+            </dl>
             {% endif %}
         </div>
-    </div>
-    <div class="scroll-down">
-        <a href="#about">
-            <span class="mouse-icon">
-                <span class="wheel"></span>
-            </span>
-            <i class="fas fa-chevron-down"></i>
-        </a>
+
+        <div class="hero-visual reveal">
+            <div class="portrait">
+                {% if profile.profile_image %}
+                <img src="{{ profile.profile_image.url }}" alt="Portrait of {{ profile.name }}">
+                {% else %}
+                <div class="portrait-fallback">{{ profile.name|slice:":1" }}</div>
+                {% endif %}
+            </div>
+            <div class="float-card float-card-a">
+                <i class="fab fa-python"></i>
+                <div><strong>Python · Django</strong><span>Backend</span></div>
+            </div>
+            <div class="float-card float-card-b">
+                <i class="fas fa-diagram-project"></i>
+                <div><strong>Celery · Docker</strong><span>Distributed</span></div>
+            </div>
+        </div>
     </div>
 </section>
 
-<!-- About Section -->
+<!-- ============ ABOUT ============ -->
 <section id="about" class="section">
-    <div class="container">
-        <h2 class="section-title" data-aos="fade-up">Core Architecture</h2>
-        <div class="about-content" data-aos="fade-up" data-aos-delay="100">
-            <div class="bio-cyber">
-                <div class="bio-header"><i class="fas fa-info-circle"></i> SYSTEM_SUMMARY.md</div>
-                <div class="bio-body">
-                    {{ profile.bio|linebreaks }}
-                </div>
+    <div class="container split">
+        <header class="section-head reveal">
+            <span class="eyebrow">01 — About</span>
+            <h2 class="section-title">A bit about me</h2>
+        </header>
+        <div class="about-body reveal">
+            <div class="prose">{{ profile.bio|linebreaks }}</div>
+            <div class="about-actions">
+                {% if profile.resume %}
+                <a href="{{ profile.resume.url }}" class="btn btn-dark" target="_blank"><i class="fas fa-arrow-down"></i> Download résumé</a>
+                {% endif %}
+                {% if profile.github_link %}
+                <a href="{{ profile.github_link }}" class="text-link" target="_blank" rel="noopener">GitHub <i class="fas fa-arrow-up-right-from-square"></i></a>
+                {% endif %}
+                {% if profile.linkedin_link %}
+                <a href="{{ profile.linkedin_link }}" class="text-link" target="_blank" rel="noopener">LinkedIn <i class="fas fa-arrow-up-right-from-square"></i></a>
+                {% endif %}
             </div>
-            {% if profile.resume %}
-            <a href="{{ profile.resume.url }}" class="btn btn-primary glow-btn" target="_blank">
-                <i class="fas fa-file-download"></i> Fetch Resume PDF
-            </a>
-            {% endif %}
         </div>
+    </div>
+</section>
 
-        <!-- Experience & Education Grid -->
-        <div class="timeline-grid">
-            <!-- Experience -->
-            <div class="timeline-column" data-aos="fade-right">
-                <h3 class="column-title"><i class="fas fa-network-wired"></i> Deployment History</h3>
-                <div class="timeline-pipeline">
-                    {% for exp in experiences %}
-                    <div class="timeline-node">
-                        <div class="node-indicator">
+<!-- ============ EXPERIENCE ============ -->
+<section id="experience" class="section section-alt">
+    <div class="container">
+        <header class="section-head reveal">
+            <span class="eyebrow">02 — Experience</span>
+            <h2 class="section-title">Where I've worked</h2>
+        </header>
+
+        <ol class="xp-list">
+            {% for exp in experiences %}
+            <li class="xp-item reveal">
+                <div class="xp-date">
+                    {{ exp.start_date|date:"M Y" }} — {% if exp.is_current %}<span class="badge-now">Present</span>{% else %}{{ exp.end_date|date:"M Y" }}{% endif %}
+                </div>
+                <div class="xp-main">
+                    <div class="xp-head">
+                        <div class="xp-logo">
                             {% if exp.use_logo and exp.company_logo %}
-                            <img src="{{ exp.company_logo.url }}" alt="{{ exp.company }}" class="node-logo">
+                            <img src="{{ exp.company_logo.url }}" alt="{{ exp.company }} logo">
                             {% else %}
                             <i class="{{ exp.icon_class }}"></i>
                             {% endif %}
-                            <span class="node-pulse"></span>
                         </div>
-                        <div class="node-details">
-                            <span class="node-date">
-                                {{ exp.start_date|date:"M Y" }} - {% if exp.is_current %}<span class="accent-glow">PRESENT</span>
-                                {% else %}{{ exp.end_date|date:"M Y" }}{% endif %}
-                            </span>
-                            <h4 class="node-role">{{ exp.role }}</h4>
-                            <h5 class="node-company">{{ exp.company }}</h5>
-                            <p class="node-desc">{{ exp.description }}</p>
+                        <div>
+                            <h3 class="xp-role">{{ exp.role }}</h3>
+                            <p class="xp-company">{{ exp.company }}</p>
                         </div>
                     </div>
-                    {% endfor %}
+                    <p class="xp-desc">{{ exp.description }}</p>
                 </div>
-            </div>
-
-            <!-- Education -->
-            <div class="timeline-column" data-aos="fade-left">
-                <h3 class="column-title"><i class="fas fa-graduation-cap"></i> Knowledge Base</h3>
-                <div class="timeline-pipeline education">
-                    {% for edu in educations %}
-                    <div class="timeline-node">
-                        <div class="node-indicator edu-icon">
-                            {% if edu.use_logo and edu.institution_logo %}
-                            <img src="{{ edu.institution_logo.url }}" alt="{{ edu.institution }}" class="node-logo">
-                            {% else %}
-                            <i class="{{ edu.icon_class }}"></i>
-                            {% endif %}
-                        </div>
-                        <div class="node-details">
-                            <span class="node-date">{{ edu.year }}</span>
-                            <h4 class="node-role">{{ edu.degree }}</h4>
-                            <h5 class="node-company">{{ edu.institution }}</h5>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Skills Section -->
-<section id="skills" class="section bg-darker">
-    <div class="container">
-        <h2 class="section-title" data-aos="fade-up">Capability Matrix</h2>
-        <div class="hex-grid">
-            {% for skill in skills %}
-            <div class="hex-item" data-aos="zoom-in" data-aos-delay="{{ forloop.counter0|add:1 }}50">
-                <div class="hex-content">
-                    <div class="hex-icon"><i class="{{ skill.icon_class }}"></i></div>
-                    <div class="hex-info">
-                        <h3>{{ skill.name }}</h3>
-                        <div class="hex-bar-container">
-                            <div class="hex-bar" style="width: {{ skill.proficiency }}%"></div>
-                        </div>
-                        <span class="hex-percent">{{ skill.proficiency }}%</span>
-                    </div>
-                </div>
-            </div>
+            </li>
             {% endfor %}
-        </div>
-    </div>
-</section>
+        </ol>
 
-<!-- Portfolio Section -->
-<section id="portfolio" class="section">
-    <div class="container">
-        <h2 class="section-title" data-aos="fade-up">Project Repositories</h2>
-        <div class="projects-grid">
-            {% for project in projects %}
-            <div class="project-card-cyber" data-aos="fade-up" data-aos-delay="100">
-                <div class="project-card-inner">
-                    <div class="project-header">
-                        <div class="card-dots">
-                            <span class="c-dot"></span>
-                            <span class="c-dot"></span>
-                            <span class="c-dot"></span>
-                        </div>
-                        <span class="project-tag">PROJECT_{{ forloop.counter }}</span>
-                    </div>
-                    <div class="project-image-wrapper">
-                        {% if project.image %}
-                        <img src="{{ project.image.url }}" alt="{{ project.title }}">
+        {% if educations %}
+        <div class="edu-block">
+            <h3 class="sub-title reveal">Education</h3>
+            <div class="edu-grid">
+                {% for edu in educations %}
+                <article class="edu-card reveal">
+                    <div class="edu-logo">
+                        {% if edu.use_logo and edu.institution_logo %}
+                        <img src="{{ edu.institution_logo.url }}" alt="{{ edu.institution }} logo">
                         {% else %}
-                        <div class="project-placeholder-cyber">
-                            <i class="fas fa-terminal"></i>
-                        </div>
+                        <i class="{{ edu.icon_class }}"></i>
                         {% endif %}
-                        <div class="project-cyber-overlay">
-                            <div class="project-action-links">
-                                {% if project.live_link %}
-                                <a href="{{ project.live_link }}" target="_blank" title="Live Demo"><i class="fas fa-external-link-alt"></i> DEMO</a>
-                                {% endif %}
-                                {% if project.repo_link %}
-                                <a href="{{ project.repo_link }}" target="_blank" title="View Source"><i class="fab fa-github"></i> REPO</a>
-                                {% endif %}
-                            </div>
-                        </div>
                     </div>
-                    <div class="project-details">
-                        <h3>{{ project.title }}</h3>
-                        <p>{{ project.description|truncatechars:120 }}</p>
-                        <div class="tech-tags">
-                            {% for tech in project.tech_stack.split %}
-                            <span class="t-tag"><i class="fas fa-code-branch"></i> {{ tech }}</span>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
+                    <span class="mono-label">{{ edu.year }}</span>
+                    <h4>{{ edu.degree }}</h4>
+                    <p>{{ edu.institution }}</p>
+                </article>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- ============ SKILLS ============ -->
+<section id="skills" class="section">
+    <div class="container split">
+        <header class="section-head reveal">
+            <span class="eyebrow">03 — Skills</span>
+            <h2 class="section-title">What I work with</h2>
+            <p class="section-sub">The tools and disciplines I use day to day to ship dependable software.</p>
+        </header>
+        <div class="skill-groups">
+            {% for group in skill_groups %}
+            <div class="skill-group reveal">
+                <h3 class="skill-group-title">{{ group.label }}</h3>
+                <ul class="skill-chips">
+                    {% for skill in group.skills %}
+                    <li>{% if skill.icon_class %}<i class="{{ skill.icon_class }}"></i>{% endif %}{{ skill.name }}</li>
+                    {% endfor %}
+                </ul>
             </div>
             {% endfor %}
         </div>
     </div>
 </section>
 
-<!-- Certifications Section -->
-<section id="certifications" class="section">
+<!-- ============ PROJECTS ============ -->
+<section id="projects" class="section section-alt">
     <div class="container">
-        <h2 class="section-title" data-aos="fade-up">Verifiable Credentials</h2>
-        <div class="cert-grid-cyber">
+        <header class="section-head reveal">
+            <span class="eyebrow">04 — Projects</span>
+            <h2 class="section-title">Selected work</h2>
+        </header>
+
+        {% if featured %}
+        <article class="case-study reveal">
+            <div class="case-media">
+                {% if featured.image %}
+                <img src="{{ featured.image.url }}" alt="{{ featured.title }} screenshot" loading="lazy">
+                {% else %}
+                <div class="project-fallback"><span>{{ featured.title|slice:":2" }}</span></div>
+                {% endif %}
+            </div>
+            <div class="case-body">
+                <span class="case-badge"><i class="fas fa-star"></i> Featured case study</span>
+                <h3 class="case-title">{{ featured.title }}</h3>
+                {% if featured.problem or featured.solution or featured.outcome %}
+                <dl class="case-steps">
+                    {% if featured.problem %}<div><dt>Problem</dt><dd>{{ featured.problem|linebreaksbr }}</dd></div>{% endif %}
+                    {% if featured.solution %}<div><dt>What I built</dt><dd>{{ featured.solution|linebreaksbr }}</dd></div>{% endif %}
+                    {% if featured.outcome %}<div class="case-outcome"><dt>Result</dt><dd>{{ featured.outcome|linebreaksbr }}</dd></div>{% endif %}
+                </dl>
+                {% else %}
+                <p class="case-desc">{{ featured.description }}</p>
+                {% endif %}
+                <ul class="tags">
+                    {% for tech in featured.tech_list %}<li>{{ tech }}</li>{% endfor %}
+                </ul>
+                <div class="project-links">
+                    {% if featured.live_link %}
+                    <a href="{{ featured.live_link }}" target="_blank" rel="noopener" class="text-link">Live demo <i class="fas fa-arrow-up-right-from-square"></i></a>
+                    {% endif %}
+                    {% if featured.repo_link %}
+                    <a href="{{ featured.repo_link }}" target="_blank" rel="noopener" class="text-link"><i class="fab fa-github"></i> Source</a>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+        {% endif %}
+        <div class="project-grid">
+            {% for project in projects %}
+            <article class="project reveal">
+                <div class="project-media">
+                    {% if project.image %}
+                    <img src="{{ project.image.url }}" alt="{{ project.title }} screenshot" loading="lazy">
+                    {% else %}
+                    <div class="project-fallback"><span>{{ project.title|slice:":2" }}</span></div>
+                    {% endif %}
+                </div>
+                <div class="project-body">
+                    <h3>{{ project.title }}</h3>
+                    {% if project.description and project.description != "No description provided." %}
+                    <p>{{ project.description|truncatechars:140 }}</p>
+                    {% endif %}
+                    <ul class="tags">
+                        {% for tech in project.tech_list %}<li>{{ tech }}</li>{% endfor %}
+                    </ul>
+                    <div class="project-links">
+                        {% if project.live_link %}
+                        <a href="{{ project.live_link }}" target="_blank" rel="noopener" class="text-link">Live demo <i class="fas fa-arrow-up-right-from-square"></i></a>
+                        {% endif %}
+                        {% if project.repo_link %}
+                        <a href="{{ project.repo_link }}" target="_blank" rel="noopener" class="text-link"><i class="fab fa-github"></i> Source</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- ============ CERTIFICATIONS ============ -->
+{% if certifications %}
+<section id="certifications" class="section">
+    <div class="container split">
+        <header class="section-head reveal">
+            <span class="eyebrow">05 — Credentials</span>
+            <h2 class="section-title">Certifications</h2>
+        </header>
+        <ul class="cert-list">
             {% for cert in certifications %}
-            <div class="cert-card-cyber" data-aos="fade-up" data-aos-delay="{{ forloop.counter0|add:1 }}50">
-                <div class="cert-card-border-glow"></div>
-                <div class="cert-icon-wrapper">
+            <li class="cert reveal">
+                <div class="cert-icon">
                     {% if cert.use_logo and cert.certification_logo %}
-                    <img src="{{ cert.certification_logo.url }}" alt="{{ cert.name }}" class="cert-logo-img">
+                    <img src="{{ cert.certification_logo.url }}" alt="{{ cert.issuer }} logo">
                     {% else %}
                     <i class="{{ cert.icon_class }}"></i>
                     {% endif %}
                 </div>
-                <div class="cert-details">
+                <div class="cert-text">
                     <h4>{{ cert.name }}</h4>
-                    <h5>Issuer: {{ cert.issuer }}</h5>
-                    <span class="cert-date-stamp"><i class="far fa-calendar-alt"></i> {{ cert.date|date:"M Y" }}</span>
-                    {% if cert.url %}
-                    <a href="{{ cert.url }}" target="_blank" class="cert-cyber-link">
-                        QUERY_AUTHORITY <i class="fas fa-external-link-alt"></i>
-                    </a>
-                    {% endif %}
+                    <p>{{ cert.issuer }} · {{ cert.date|date:"M Y" }}</p>
                 </div>
-            </div>
+                {% if cert.url %}
+                <a href="{{ cert.url }}" target="_blank" rel="noopener" class="cert-link" aria-label="View credential"><i class="fas fa-arrow-up-right-from-square"></i></a>
+                {% endif %}
+            </li>
             {% endfor %}
-        </div>
+        </ul>
     </div>
 </section>
+{% endif %}
 
-<!-- Contact Section -->
-<section id="contact" class="section bg-darker">
+<!-- ============ CONTACT ============ -->
+<section id="contact" class="section">
     <div class="container">
-        <h2 class="section-title" data-aos="fade-up">Establish Connection</h2>
-        <div class="contact-card-cyber" data-aos="fade-up">
-            <div class="scanner-laser slow"></div>
-            <p>Host server is online. Select your communication gateway to transmit parameters or establish connection sessions.</p>
-            <div class="contact-gateways">
-                <a href="mailto:{{ profile.email }}" class="btn btn-primary contact-gate-btn">
-                    <i class="fas fa-envelope"></i> SMTP Email Gateway
-                </a>
+        <div class="contact-card reveal">
+            <span class="eyebrow eyebrow-light">06 — Contact</span>
+            <h2 class="contact-title">Let's build something <em>reliable</em> together.</h2>
+            <p class="contact-sub">Open to backend, platform and systems roles, freelance work and interesting collaborations. I usually reply within a day.</p>
+            <div class="contact-actions">
+                {% if profile.email %}
+                <a href="mailto:{{ profile.email }}" class="btn btn-light"><i class="fas fa-envelope"></i> {{ profile.email }}</a>
+                {% endif %}
                 {% if profile.phone_number %}
-                <a href="https://wa.me/{{ profile.phone_number|cut:' ' }}" class="btn btn-outline contact-gate-btn" target="_blank">
-                    <i class="fab fa-whatsapp"></i> Secure WhatsApp Channel
-                </a>
+                <a href="https://wa.me/{{ profile.phone_number|cut:' '|cut:'+' }}" class="btn btn-outline-light" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> WhatsApp</a>
                 {% endif %}
             </div>
         </div>
