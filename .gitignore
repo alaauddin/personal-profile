@@ -8,3 +8,4 @@ venv/
 firebase-service-account.json
 firebase-web-config.json
 .claude/
+*firebase-adminsdk*.json
