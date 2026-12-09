@@ -17,8 +17,12 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
+from visitors.views import service_worker
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('firebase-messaging-sw.js', service_worker, name='firebase-sw'),
+    path('visitors/', include('visitors.urls')),
     path('', include('portfolio.urls')),
 ]
 

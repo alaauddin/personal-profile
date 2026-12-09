@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'portfolio',
+    'visitors',
 ]
 
 MIDDLEWARE = [
@@ -49,6 +50,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'visitors.middleware.VisitLoggingMiddleware',
 ]
 
 ROOT_URLCONF = 'portfolio_project.urls'
@@ -131,3 +133,16 @@ MEDIA_ROOT = BASE_DIR / 'media'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# ---------------------------------------------------------------- Visitor tracking & Firebase
+# Every request is recorded in the admin under Visitors > Visits.
+VISITOR_TRACKING_ENABLED = True
+VISITOR_NOTIFY_BOTS = True  # set False to stop push notifications for crawlers/bots
+
+# Secret files from the Firebase console (never commit them; they are in .gitignore):
+#   firebase-service-account.json -> Project settings > Service accounts > Generate new private key
+#   firebase-web-config.json      -> web app config + "vapidKey" (see firebase-web-config.example.json)
+FIREBASE_SERVICE_ACCOUNT_FILE = os.environ.get('FIREBASE_SERVICE_ACCOUNT_FILE', os.path.join(BASE_DIR, 'firebase-service-account.json'))
+FIREBASE_WEB_CONFIG_FILE = os.environ.get('FIREBASE_WEB_CONFIG_FILE', os.path.join(BASE_DIR, 'firebase-web-config.json'))
+FIREBASE_JS_VERSION = '13.4.0'

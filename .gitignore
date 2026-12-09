@@ -5,3 +5,6 @@ tmp/
 *.pyc
 __pycache__/
 venv/
+firebase-service-account.json
+firebase-web-config.json
+.claude/

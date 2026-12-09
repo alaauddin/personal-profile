@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Visit notifications</title>
+    <style>
+        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f7f5f0; color: #16140f; margin: 0; padding: 32px 20px; line-height: 1.55; }
+        main { max-width: 760px; margin: 0 auto; }
+        h1 { font-size: 28px; margin: 0 0 6px; }
+        .muted { color: #847e72; }
+        .card { background: #fff; border: 1px solid #e2ddd2; border-radius: 14px; padding: 22px; margin: 18px 0; }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        button { font: inherit; font-weight: 600; padding: 11px 18px; border-radius: 999px; border: 1px solid #16140f; background: #16140f; color: #fff; cursor: pointer; }
+        button.ghost { background: #fff; color: #16140f; }
+        button:disabled { opacity: .45; cursor: not-allowed; }
+        .status { margin-top: 14px; font-size: 14px; padding: 10px 14px; border-radius: 10px; background: #efece4; display: none; }
+        .status.show { display: block; }
+        .bad { color: #b42318; }
+        .good { color: #067647; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #efece4; vertical-align: top; }
+        th { color: #847e72; font-weight: 500; }
+        code { background: #efece4; padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+        a { color: #d9480f; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Visit notifications</h1>
+    <p class="muted">Get a Firebase push notification on this device whenever someone visits your site.
+        <a href="/admin/visitors/visit/">See all recorded visits →</a></p>
+
+    <section class="card">
+        <h3 style="margin-top:0">Setup status</h3>
+        <p>
+            {% if firebase_config %}<span class="good">✔</span>{% else %}<span class="bad">✘</span>{% endif %}
+            Browser config <code>firebase-web-config.json</code>
+            {% if not firebase_config %}<span class="bad">— missing</span>{% endif %}<br>
+            {% if server_ready %}<span class="good">✔</span>{% else %}<span class="bad">✘</span>{% endif %}
+            Server key <code>firebase-service-account.json</code>
+            {% if not server_ready %}<span class="bad">— missing</span>{% endif %}
+        </p>
+        <div class="row">
+            <button id="enable" {% if not firebase_config %}disabled{% endif %}>Enable notifications on this device</button>
+            <button id="test" class="ghost" {% if not server_ready %}disabled{% endif %}>Send test notification</button>
+        </div>
+        <div id="status" class="status"></div>
+    </section>
+
+    <section class="card">
+        <h3 style="margin-top:0">Registered devices ({{ devices|length }})</h3>
+        {% if devices %}
+        <table>
+            <tr><th>Device</th><th>Active</th><th>Added</th><th>Last notified</th></tr>
+            {% for d in devices %}
+            <tr><td>{{ d }}</td><td>{{ d.is_active|yesno:"Yes,No" }}</td><td>{{ d.created_at|date:"M j, H:i" }}</td><td>{{ d.last_used_at|date:"M j, H:i"|default:"—" }}</td></tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p class="muted">No devices yet. Press “Enable notifications” on each phone or computer you want alerts on.</p>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <h3 style="margin-top:0">Latest visits</h3>
+        <table>
+            <tr><th>When</th><th>Where</th><th>Page</th><th>Client</th></tr>
+            {% for v in recent %}
+            <tr>
+                <td>{{ v.created_at|date:"M j, H:i:s" }}</td>
+                <td>{{ v.location|default:v.ip }}</td>
+                <td>{{ v.method }} {{ v.path|truncatechars:40 }}</td>
+                <td>{% if v.is_bot %}Bot{% else %}{{ v.browser }} · {{ v.os }}{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="muted">No visits recorded yet.</td></tr>
+            {% endfor %}
+        </table>
+    </section>
+</main>
+
+{% if firebase_config %}
+{{ firebase_config|json_script:"firebase-config" }}
+<script src="https://www.gstatic.com/firebasejs/{{ js_version }}/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/{{ js_version }}/firebase-messaging-compat.js"></script>
+{% endif %}
+<script>
+    const statusEl = document.getElementById('status');
+    const say = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'status show ' + (cls || ''); };
+    const csrf = document.cookie.split('; ').find(c => c.startsWith('csrftoken='))?.split('=')[1] || '{{ csrf_token }}';
+    const post = (url, body) => fetch(url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf }, body: JSON.stringify(body || {})
+    }).then(r => r.json());
+
+    document.getElementById('enable').addEventListener('click', async () => {
+        try {
+            if (!('serviceWorker' in navigator) || !('Notification' in window)) {
+                return say('This browser does not support web push. On iPhone, add the site to your Home Screen first.', 'bad');
+            }
+            const cfg = JSON.parse(document.getElementById('firebase-config').textContent);
+            const vapidKey = cfg.vapidKey; delete cfg.vapidKey;
+            say('Asking for permission…');
+            const permission = await Notification.requestPermission();
+            if (permission !== 'granted') return say('Notifications were blocked. Allow them in the browser’s site settings and try again.', 'bad');
+
+            firebase.initializeApp(cfg);
+            const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+            const token = await firebase.messaging().getToken({ vapidKey, serviceWorkerRegistration: registration });
+            if (!token) return say('Could not get a push token from Firebase.', 'bad');
+
+            const res = await post('{% url "visitors:register" %}', { token });
+            if (res.ok) { say('This device will now get a notification for every visit.', 'good'); setTimeout(() => location.reload(), 1500); }
+            else say('Server refused the token: ' + (res.error || 'unknown error'), 'bad');
+        } catch (err) {
+            say('Error: ' + err.message, 'bad');
+        }
+    });
+
+    document.getElementById('test').addEventListener('click', async () => {
+        say('Sending…');
+        const res = await post('{% url "visitors:test" %}');
+        if (res.error) say(res.error, 'bad');
+        else if (!res.sent) say('No active devices received it. Enable notifications on a device first.', 'bad');
+        else say(`Sent to ${res.sent} device(s)` + (res.failed ? `, ${res.failed} failed` : '') + '.', 'good');
+    });
+</script>
+</body>
+</html>
