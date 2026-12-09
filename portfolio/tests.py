@@ -70,3 +70,84 @@ class ExperienceOrderingTest(TestCase):
         expected_order = [self.exp4, self.exp1, self.exp2, self.exp3]
         
         self.assertEqual(experiences, expected_order)
+
+
+import io
+import shutil
+import tempfile
+
+from django.test import TestCase, override_settings
+from PIL import Image
+
+from .models import Project
+
+KEY = 'test-key'
+MEDIA = tempfile.mkdtemp()
+
+
+def png_file(name='shot.png'):
+    buf = io.BytesIO()
+    Image.new('RGB', (10, 10), 'red').save(buf, 'PNG')
+    buf.seek(0)
+    buf.name = name
+    return buf
+
+
+@override_settings(PORTFOLIO_API_KEY=KEY, MEDIA_ROOT=MEDIA)
+class ProjectApiTests(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MEDIA, ignore_errors=True)
+
+    def auth(self):
+        return {'HTTP_X_API_KEY': KEY}
+
+    def test_rejects_missing_or_wrong_key(self):
+        self.assertEqual(self.client.get('/api/projects/').status_code, 401)
+        self.assertEqual(self.client.get('/api/projects/', HTTP_X_API_KEY='nope').status_code, 401)
+
+    def test_bearer_header_works(self):
+        r = self.client.get('/api/projects/', HTTP_AUTHORIZATION=f'Bearer {KEY}')
+        self.assertEqual(r.status_code, 200)
+
+    def test_create_update_upload_delete(self):
+        r = self.client.post('/api/projects/', {'title': 'ERP', 'description': 'd', 'tech_stack': ['Django', 'JS']},
+                             content_type='application/json', **self.auth())
+        self.assertEqual(r.status_code, 201, r.content)
+        pk = r.json()['id']
+        self.assertEqual(r.json()['tech_stack'], 'Django, JS')
+
+        r = self.client.patch(f'/api/projects/{pk}/', {'live_link': 'https://example.com', 'is_featured': True},
+                              content_type='application/json', **self.auth())
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(Project.objects.get(pk=pk).is_featured)
+
+        r = self.client.post(f'/api/projects/{pk}/image/', {'image': png_file()}, **self.auth())
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertIn('/media/projects/', r.json()['image'])
+
+        self.assertEqual(self.client.delete(f'/api/projects/{pk}/', **self.auth()).status_code, 200)
+        self.assertFalse(Project.objects.filter(pk=pk).exists())
+
+    def test_multipart_create_with_image(self):
+        r = self.client.post('/api/projects/', {'title': 'T', 'description': 'd', 'tech_stack': 'Py',
+                                                'image': png_file()}, **self.auth())
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertIsNotNone(r.json()['image'])
+
+    def test_validation_errors(self):
+        r = self.client.post('/api/projects/', {'title': 'x', 'bogus': 1}, content_type='application/json', **self.auth())
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post('/api/projects/', {'description': 'no title'}, content_type='application/json', **self.auth())
+        self.assertEqual(r.status_code, 400)
+        p = Project.objects.create(title='a', description='b', tech_stack='c')
+        r = self.client.post(f'/api/projects/{p.pk}/image/', {'image': io.BytesIO(b'not an image')}, **self.auth())
+        self.assertEqual(r.status_code, 400)
+
+    def test_only_one_featured(self):
+        a = Project.objects.create(title='a', description='b', tech_stack='c', is_featured=True)
+        b = Project.objects.create(title='b', description='b', tech_stack='c')
+        self.client.patch(f'/api/projects/{b.pk}/', {'is_featured': True}, content_type='application/json', **self.auth())
+        a.refresh_from_db()
+        self.assertFalse(a.is_featured)

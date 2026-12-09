@@ -146,3 +146,7 @@ VISITOR_NOTIFY_BOTS = True  # set False to stop push notifications for crawlers/
 FIREBASE_SERVICE_ACCOUNT_FILE = os.environ.get('FIREBASE_SERVICE_ACCOUNT_FILE', os.path.join(BASE_DIR, 'firebase-service-account.json'))
 FIREBASE_WEB_CONFIG_FILE = os.environ.get('FIREBASE_WEB_CONFIG_FILE', os.path.join(BASE_DIR, 'firebase-web-config.json'))
 FIREBASE_JS_VERSION = '13.4.0'
+
+# Fixed key for the /api/projects/ endpoints (send it as the X-API-Key header).
+# Override in production with the PORTFOLIO_API_KEY environment variable if you rotate it.
+PORTFOLIO_API_KEY = os.environ.get('PORTFOLIO_API_KEY', 'pk_rslFpmuAGsw4CzMzPhDPwGn9ssgglQxfE-9rQqIaMdg')
