@@ -28,6 +28,14 @@ def service_worker(request):
 importScripts('https://www.gstatic.com/firebasejs/{settings.FIREBASE_JS_VERSION}/firebase-messaging-compat.js');
 firebase.initializeApp({json.dumps(cfg)});
 const messaging = firebase.messaging();
+
+// Clicks on notifications shown by the open setup page (Firebase handles its own).
+self.addEventListener('notificationclick', (event) => {{
+  const link = event.notification.data && event.notification.data.link;
+  if (!link || (event.notification.data && event.notification.data.FCM_MSG)) return;
+  event.notification.close();
+  event.waitUntil(clients.openWindow(link));
+}});
 """
     response = HttpResponse(js, content_type='application/javascript')
     response['Cache-Control'] = 'no-cache'

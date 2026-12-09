@@ -94,20 +94,44 @@
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf }, body: JSON.stringify(body || {})
     }).then(r => r.json());
 
+    // Firebase hands messages to the open page instead of showing a pop-up when this
+    // page is in front, so show them ourselves through the service worker.
+    let messagingReady = null;
+    function startMessaging() {
+        if (messagingReady) return messagingReady;
+        messagingReady = (async () => {
+            const cfg = JSON.parse(document.getElementById('firebase-config').textContent);
+            const vapidKey = cfg.vapidKey; delete cfg.vapidKey;
+            if (!firebase.apps.length) firebase.initializeApp(cfg);
+            const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+            const messaging = firebase.messaging();
+            messaging.onMessage((payload) => {
+                const n = payload.notification || {};
+                registration.showNotification(n.title || 'New visit', {
+                    body: n.body || '',
+                    data: { link: payload.fcmOptions?.link || '/admin/visitors/visit/' },
+                });
+            });
+            return { messaging, registration, vapidKey };
+        })();
+        return messagingReady;
+    }
+    if (document.getElementById('firebase-config') && 'serviceWorker' in navigator &&
+        'Notification' in window && Notification.permission === 'granted') {
+        startMessaging().catch((err) => console.warn('Messaging not started:', err));
+    }
+
     document.getElementById('enable').addEventListener('click', async () => {
         try {
             if (!('serviceWorker' in navigator) || !('Notification' in window)) {
                 return say('This browser does not support web push. On iPhone, add the site to your Home Screen first.', 'bad');
             }
-            const cfg = JSON.parse(document.getElementById('firebase-config').textContent);
-            const vapidKey = cfg.vapidKey; delete cfg.vapidKey;
             say('Asking for permission…');
             const permission = await Notification.requestPermission();
             if (permission !== 'granted') return say('Notifications were blocked. Allow them in the browser’s site settings and try again.', 'bad');
 
-            firebase.initializeApp(cfg);
-            const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
-            const token = await firebase.messaging().getToken({ vapidKey, serviceWorkerRegistration: registration });
+            const { messaging, registration, vapidKey } = await startMessaging();
+            const token = await messaging.getToken({ vapidKey, serviceWorkerRegistration: registration });
             if (!token) return say('Could not get a push token from Firebase.', 'bad');
 
             const res = await post('{% url "visitors:register" %}', { token });
